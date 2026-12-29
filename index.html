@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UPSC CSE + KPSC KAS Mnemonic Target Tracker</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .mnemonic-box { background: linear-gradient(135deg, #EEF2FF 0%, #F8FAFC 100%); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Top Navigation -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="target" class="w-5 h-5"></i>
+        </div>
+        <div class="truncate">
+          <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">UPSC + KAS Mnemonic Tracker</h1>
+          <p class="text-[11px] text-slate-500 hidden sm:block" id="headerSubtitle">18,886 Mnemonics · 125 Sheets · Target-Driven Prep</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl shrink-0" aria-label="Primary">
+        <button type="button" data-tab="dashboard" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-indigo-700 shadow-sm">Dashboard</button>
+        <button type="button" data-tab="study" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900">Study</button>
+        <button type="button" data-tab="targets" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900">Targets</button>
+      </nav>
+
+      <div class="hidden md:flex items-center gap-2 bg-indigo-50 border border-indigo-100 px-3 py-1.5 rounded-xl shrink-0">
+        <i data-lucide="flame" class="w-4 h-4 text-amber-500"></i>
+        <span class="text-xs font-semibold text-indigo-900" id="headerTodayPill">Today: 0 / 50</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Preview Banner (shown only in inline preview build) -->
+  <div id="previewBanner" class="hidden bg-indigo-900 text-indigo-100 text-xs py-2 px-4 text-center">
+    Interactive Preview showing all <strong>13 subjects &amp; 125 sheets (18,886 total targets)</strong> with <strong>130 live sample mnemonics</strong>. Deploy the included <strong>GitHub Pages ZIP</strong> for all 18,886 mnemonics with instant subject-level lazy loading.
+  </div>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1">
+
+    <!-- VIEW 1: DASHBOARD -->
+    <section id="view-dashboard" class="space-y-6 fade-in">
+      <!-- KPI Strip -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Today's Target</span>
+            <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700" id="kpiTodayPct">0%</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-2xl font-extrabold text-slate-900" id="kpiTodayCount">0</span>
+            <span class="text-sm text-slate-500" id="kpiTodayTarget">/ 50</span>
+          </div>
+          <div class="mt-3 w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+            <div id="kpiTodayBar" class="bg-indigo-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <p class="mt-2 text-xs text-slate-500" id="kpiStreak">Active streak: 0 days</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Overall Mastery</span>
+            <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700" id="kpiMasteryPct">0.0%</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-2xl font-extrabold text-slate-900" id="kpiMastered">0</span>
+            <span class="text-sm text-slate-500" id="kpiTotalAll">/ 18,886</span>
+          </div>
+          <div class="mt-3 w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+            <div id="kpiMasteryBar" class="bg-emerald-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <p class="mt-2 text-xs text-slate-500" id="kpiRemaining">18,886 remaining across 125 sheets</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Exam Countdown</span>
+            <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700" id="kpiPaceBadge">Plan Pace</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-2xl font-extrabold text-slate-900" id="kpiDaysLeft">150</span>
+            <span class="text-sm text-slate-500">days left</span>
+          </div>
+          <p class="mt-3 text-xs font-medium text-slate-700" id="kpiReqPace">Required pace: 126 / day</p>
+          <p class="mt-1 text-xs text-slate-500" id="kpiExamDateLabel">Target date: —</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Needs Revision</span>
+              <i data-lucide="rotate-ccw" class="w-4 h-4 text-rose-500"></i>
+            </div>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span class="text-2xl font-extrabold text-slate-900" id="kpiReviseCount">0</span>
+              <span class="text-sm text-slate-500">flagged cards</span>
+            </div>
+          </div>
+          <button type="button" id="btnQuickRevise" class="mt-3 w-full py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+            <i data-lucide="play" class="w-3.5 h-3.5"></i> Revise Flagged Queue
+          </button>
+        </div>
+      </div>
+
+      <!-- Subject Progress Chart + Quick Actions -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Subject Target Progress</h2>
+              <p class="text-xs text-slate-500">Mastered vs. Revision Queue vs. Target across all 13 subjects</p>
+            </div>
+            <button type="button" id="btnDashStartStudy" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition flex items-center gap-1.5">
+              <i data-lucide="book-open" class="w-3.5 h-3.5"></i> Continue Studying
+            </button>
+          </div>
+          <div class="relative h-72">
+            <canvas id="subjectChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col">
+          <h2 class="text-sm font-bold text-slate-900 mb-1">Sheet Drill-Down</h2>
+          <p class="text-xs text-slate-500 mb-3" id="drillSubtitle">Select a subject card below to inspect its sheets</p>
+          <div id="sheetDrillList" class="space-y-2 overflow-y-auto max-h-64 pr-1 flex-1"></div>
+        </div>
+      </div>
+
+      <!-- 13 Subject Cards Grid -->
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-slate-900">All 13 Subjects (Click to Inspect or Study)</h2>
+          <span class="text-xs text-slate-500">Click any subject to load its sheets</span>
+        </div>
+        <div id="subjectGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: STUDY & TRACK -->
+    <section id="view-study" class="hidden space-y-5 fade-in">
+      <!-- Filter Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div>
+            <label for="filterSubject" class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Subject</label>
+            <select id="filterSubject" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+          <div>
+            <label for="filterSheet" class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Topic Sheet</label>
+            <select id="filterSheet" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+          <div>
+            <label for="filterStatus" class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Status</label>
+            <select id="filterStatus" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="all">All Cards</option>
+              <option value="unseen">Unseen Only</option>
+              <option value="revise">Needs Revision</option>
+              <option value="mastered">Mastered</option>
+            </select>
+          </div>
+          <div class="lg:col-span-2">
+            <label for="filterSearch" class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Search Fact, Mnemonic, Subtopic</label>
+            <div class="relative">
+              <input id="filterSearch" type="text" placeholder="e.g., Article 371J, Hoysala, ISRO, Repo..." class="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-100">
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+              <input id="filterKaOnly" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <span>Karnataka (KAS) Focus Only</span>
+            </label>
+            <span class="text-xs text-slate-500" id="studyCountLabel">0 cards matched</span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button type="button" id="btnShuffle" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition flex items-center gap-1">
+              <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> Shuffle
+            </button>
+            <div class="inline-flex rounded-lg bg-slate-100 p-0.5">
+              <button type="button" id="btnModeCard" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-indigo-700 shadow-sm">Flashcard</button>
+              <button type="button" id="btnModeList" class="px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600">List</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loading Indicator -->
+      <div id="studyLoading" class="hidden bg-white rounded-2xl border border-slate-200 p-10 text-center">
+        <p class="text-sm font-semibold text-indigo-700">Loading subject mnemonics...</p>
+      </div>
+
+      <!-- Flashcard Mode -->
+      <div id="studyCardContainer" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="cardIdBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">—</span>
+            <span id="cardSubtopic" class="text-xs font-semibold text-slate-700">—</span>
+            <span id="cardKaBadge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">KAS / Karnataka</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="cardStatusBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">Unseen</span>
+            <span id="cardIndexBadge" class="text-xs font-semibold text-slate-500">0 / 0</span>
+          </div>
+        </div>
+
+        <div class="p-5 sm:p-7 space-y-5">
+          <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+            <span class="font-semibold text-slate-700">Timeline / Position:</span>
+            <span id="cardTimeline" class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 font-medium">—</span>
+          </div>
+
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Fact / Concept</p>
+            <p id="cardFact" class="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed">—</p>
+          </div>
+
+          <div class="mnemonic-box rounded-xl border border-indigo-200 p-4">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 mb-1">Mnemonic Trigger</p>
+            <p id="cardMnemonic" class="text-lg sm:text-xl font-extrabold text-indigo-900 tracking-tight">—</p>
+          </div>
+
+          <div>
+            <button type="button" id="btnReveal" class="w-full py-3 px-4 rounded-xl border-2 border-dashed border-indigo-300 bg-indigo-50/50 hover:bg-indigo-50 text-indigo-700 text-sm font-bold transition flex items-center justify-center gap-2">
+              <i data-lucide="eye" class="w-4 h-4"></i> Reveal Decode, Link &amp; Extra Knowledge (Space)
+            </button>
+
+            <div id="cardRevealArea" class="hidden space-y-4 mt-4 pt-4 border-t border-slate-200 fade-in">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">How It Decodes</p>
+                  <p id="cardDecode" class="text-sm text-slate-800 leading-relaxed">—</p>
+                </div>
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Cause &gt; Effect / Link</p>
+                  <p id="cardLink" class="text-sm text-slate-800 leading-relaxed">—</p>
+                </div>
+              </div>
+              <div class="rounded-xl bg-amber-50/60 border border-amber-200 p-4">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-amber-800 mb-1">Extra Knowledge (Theory Background)</p>
+                <p id="cardExtra" class="text-sm text-slate-800 leading-relaxed">—</p>
+              </div>
+              <div class="flex items-center justify-between text-xs text-slate-500">
+                <span><strong>Source:</strong> <span id="cardSource">—</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Study Action Footer -->
+        <div class="px-5 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button type="button" id="btnPrevCard" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs sm:text-sm font-semibold text-slate-700 transition">← Prev</button>
+            <button type="button" id="btnNextCard" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs sm:text-sm font-semibold text-slate-700 transition">Next →</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btnMarkUnseen" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-600 transition">Clear</button>
+            <button type="button" id="btnMarkRevise" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Needs Revision (1)
+            </button>
+            <button type="button" id="btnMarkMastered" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i> Mastered (2)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div id="studyEmptyState" class="hidden bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
+        <p class="text-sm font-bold text-slate-800">No mnemonics match your current filters.</p>
+        <p class="text-xs text-slate-500">Try clearing the search box, switching Status back to "All Cards", or disabling the Karnataka-only toggle.</p>
+        <button type="button" id="btnResetFilters" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Reset Filters</button>
+      </div>
+
+      <!-- List Mode -->
+      <div id="studyListContainer" class="hidden space-y-3">
+        <div id="studyListRows" class="space-y-2.5"></div>
+        <div class="flex items-center justify-between bg-white rounded-xl border border-slate-200 px-4 py-3">
+          <button type="button" id="btnListPrev" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">← Prev Page</button>
+          <span id="listPageInfo" class="text-xs font-semibold text-slate-600">Page 1 of 1</span>
+          <button type="button" id="btnListNext" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Next Page →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: TARGETS & BACKUP -->
+    <section id="view-targets" class="hidden space-y-6 fade-in">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Exam & Daily Goal Settings -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <h2 class="text-base font-bold text-slate-900">Exam &amp; Daily Target Planner</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="inputExamDate" class="block text-xs font-semibold text-slate-600 mb-1">Target Exam Date</label>
+              <input id="inputExamDate" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="inputDailyTarget" class="block text-xs font-semibold text-slate-600 mb-1">Daily Mnemonic Target</label>
+              <input id="inputDailyTarget" type="number" min="5" max="500" step="5" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-slate-500">Quick daily presets:</span>
+            <button type="button" data-preset="25" class="preset-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-xs font-semibold text-slate-700">25/day</button>
+            <button type="button" data-preset="50" class="preset-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-xs font-semibold text-slate-700">50/day</button>
+            <button type="button" data-preset="100" class="preset-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-xs font-semibold text-slate-700">100/day</button>
+            <button type="button" data-preset="150" class="preset-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-xs font-semibold text-slate-700">150/day</button>
+          </div>
+          <button type="button" id="btnSaveGoals" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">Save Targets</button>
+        </div>
+
+        <!-- 7-Day Activity Chart -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h2 class="text-base font-bold text-slate-900 mb-1">Last 7 Days Activity</h2>
+          <p class="text-xs text-slate-500 mb-3">Completed mnemonics per day vs your daily target</p>
+          <div class="relative h-56">
+            <canvas id="activityChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Custom Subject Targets -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Subject-Wise Custom Targets</h2>
+            <p class="text-xs text-slate-500">Set custom mastery milestones per subject (defaults to full subject count)</p>
+          </div>
+          <button type="button" id="btnResetSubjTargets" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Restore Full Counts</button>
+        </div>
+        <div id="subjectTargetInputs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Backup / Restore for GitHub Pages -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+        <h2 class="text-base font-bold text-slate-900">Portable Progress Sync (GitHub Pages Ready)</h2>
+        <p class="text-xs text-slate-600">Progress saves automatically in your browser. Export a backup JSON anytime to transfer progress between your phone and laptop.</p>
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <button type="button" id="btnExportJson" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+            <i data-lucide="download" class="w-4 h-4"></i> Export Backup JSON
+          </button>
+          <label class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold transition cursor-pointer flex items-center gap-1.5">
+            <i data-lucide="upload" class="w-4 h-4"></i> Import Backup JSON
+            <input id="inputImportJson" type="file" accept="application/json" class="hidden" />
+          </label>
+          <button type="button" id="btnOpenResetModal" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-sm font-semibold transition ml-auto">Reset All Progress</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- In-Page Confirmation Modal -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+      <h3 class="text-base font-bold text-slate-900">Reset All Tracking Progress?</h3>
+      <p class="text-xs text-slate-600 leading-relaxed">This clears all mastered cards, revision flags, and daily streaks stored in this browser. Consider exporting a backup JSON first.</p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" id="btnCancelReset" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+        <button type="button" id="btnConfirmReset" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg"></div>
+
+  <!-- Optional Inline Data Seed (populated in Canvas Preview, null in GitHub Pages build) -->
+  <script>
+    window.__INLINE_SEED__ = null;
+  </script>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "upsc_kas_tracker_v1";
+      const PAGE_SIZE = 25;
+
+      let manifest = null;
+      const subjectCache = {};
+      let activeTab = "dashboard";
+      let selectedDrillSubj = "HIS";
+
+      // Study state
+      let studySubject = "HIS";
+      let studySheet = "ALL";
+      let studyStatus = "all";
+      let studySearch = "";
+      let studyKaOnly = false;
+      let studyMode = "card"; // "card" | "list"
+      let filteredCards = [];
+      let currentCardIdx = 0;
+      let currentListPage = 1;
+      let isRevealed = false;
+
+      let subjectChartInstance = null;
+      let activityChartInstance = null;
+
+      function todayStr() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+      }
+
+      function defaultExamDate() {
+        const d = new Date();
+        d.setDate(d.getDate() + 150);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+      }
+
+      function defaultState() {
+        return {
+          examDate: defaultExamDate(),
+          dailyTarget: 50,
+          subjectTargets: {},
+          status: {}, // id -> "mastered" | "revise"
+          dailyLog: {}, // YYYY-MM-DD -> count
+        };
+      }
+
+      let state = defaultState();
+
+      function loadState() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            state = Object.assign(defaultState(), parsed);
+            if (!state.status) state.status = {};
+            if (!state.dailyLog) state.dailyLog = {};
+            if (!state.subjectTargets) state.subjectTargets = {};
+          }
+        } catch (e) {
+          state = defaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage quota / sandbox restrictions
+        }
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById("toastBox");
+        el.textContent = msg;
+        el.classList.remove("hidden");
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => el.classList.add("hidden"), 2400);
+      }
+
+      function computeStreak() {
+        let streak = 0;
+        const d = new Date();
+        for (let i = 0; i < 365; i++) {
+          const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+          const cnt = state.dailyLog[key] || 0;
+          if (cnt > 0) {
+            streak += 1;
+          } else if (i > 0) {
+            break;
+          }
+          d.setDate(d.getDate() - 1);
+        }
+        return streak;
+      }
+
+      function getSubjectCounts() {
+        const mastered = {};
+        const revise = {};
+        const sheetMastered = {};
+        for (const [id, st] of Object.entries(state.status)) {
+          const sh = id.split("-").slice(0, 2).join("-");
+          const sj = id.split("-")[0];
+          if (st === "mastered") {
+            mastered[sj] = (mastered[sj] || 0) + 1;
+            sheetMastered[sh] = (sheetMastered[sh] || 0) + 1;
+          } else if (st === "revise") {
+            revise[sj] = (revise[sj] || 0) + 1;
+          }
+        }
+        return { mastered, revise, sheetMastered };
+      }
+
+      async function loadSubjectRows(subjId) {
+        if (subjectCache[subjId]) return subjectCache[subjId];
+        if (window.__INLINE_SEED__) {
+          const rows = window.__INLINE_SEED__.rows.filter((r) => r.sh.startsWith(subjId + "-"));
+          subjectCache[subjId] = rows;
+          return rows;
+        }
+        const loadingEl = document.getElementById("studyLoading");
+        if (loadingEl) loadingEl.classList.remove("hidden");
+        try {
+          const resp = await fetch(`./data/${subjId}.json`);
+          if (!resp.ok) throw new Error("Fetch failed");
+          const rows = await resp.json();
+          subjectCache[subjId] = rows;
+          return rows;
+        } catch (err) {
+          showToast(`Could not load ${subjId} data file.`);
+          return [];
+        } finally {
+          if (loadingEl) loadingEl.classList.add("hidden");
+        }
+      }
+
+      function updateHeaderAndKPIs() {
+        const { mastered, revise } = getSubjectCounts();
+        const totalAll = manifest.totalMnemonics;
+        const masteredTotal = Object.values(mastered).reduce((a, b) => a + b, 0);
+        const reviseTotal = Object.values(revise).reduce((a, b) => a + b, 0);
+        const remaining = Math.max(0, totalAll - masteredTotal);
+
+        const todayDone = state.dailyLog[todayStr()] || 0;
+        const dailyTarget = Math.max(1, Number(state.dailyTarget) || 50);
+        const todayPct = Math.min(100, Math.round((todayDone / dailyTarget) * 100));
+        const masteryPct = totalAll > 0 ? ((masteredTotal / totalAll) * 100).toFixed(1) : "0.0";
+
+        const nowMid = new Date();
+        nowMid.setHours(0, 0, 0, 0);
+        const examD = new Date(state.examDate + "T00:00:00");
+        const daysLeft = Math.max(1, Math.ceil((examD - nowMid) / 86400000));
+        const reqPace = Math.ceil(remaining / daysLeft);
+
+        document.getElementById("headerTodayPill").textContent = `Today: ${todayDone} / ${dailyTarget}`;
+        document.getElementById("kpiTodayCount").textContent = todayDone.toLocaleString();
+        document.getElementById("kpiTodayTarget").textContent = `/ ${dailyTarget}`;
+        document.getElementById("kpiTodayPct").textContent = `${todayPct}%`;
+        document.getElementById("kpiTodayBar").style.width = `${todayPct}%`;
+        document.getElementById("kpiStreak").textContent = `Active streak: ${computeStreak()} day${computeStreak() === 1 ? "" : "s"}`;
+
+        document.getElementById("kpiMastered").textContent = masteredTotal.toLocaleString();
+        document.getElementById("kpiTotalAll").textContent = `/ ${totalAll.toLocaleString()}`;
+        document.getElementById("kpiMasteryPct").textContent = `${masteryPct}%`;
+        document.getElementById("kpiMasteryBar").style.width = `${Math.min(100, Number(masteryPct))}%`;
+        document.getElementById("kpiRemaining").textContent = `${remaining.toLocaleString()} remaining across ${manifest.totalSheets} sheets`;
+
+        document.getElementById("kpiDaysLeft").textContent = daysLeft.toLocaleString();
+        document.getElementById("kpiReqPace").textContent = `Required pace: ${reqPace.toLocaleString()} / day`;
+        document.getElementById("kpiExamDateLabel").textContent = `Target date: ${state.examDate}`;
+        const paceBadge = document.getElementById("kpiPaceBadge");
+        if (dailyTarget >= reqPace) {
+          paceBadge.textContent = "On Track";
+          paceBadge.className = "text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700";
+        } else {
+          paceBadge.textContent = `Need +${reqPace - dailyTarget}/day`;
+          paceBadge.className = "text-xs font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700";
+        }
+
+        document.getElementById("kpiReviseCount").textContent = reviseTotal.toLocaleString();
+      }
+
+      function renderSubjectGrid() {
+        const { mastered, revise } = getSubjectCounts();
+        const grid = document.getElementById("subjectGrid");
+        grid.innerHTML = "";
+        manifest.subjects.forEach((sj) => {
+          const m = mastered[sj.id] || 0;
+          const r = revise[sj.id] || 0;
+          const tgt = Math.max(1, Number(state.subjectTargets[sj.id]) || sj.total);
+          const pct = Math.min(100, Math.round((m / tgt) * 100));
+          const isSel = sj.id === selectedDrillSubj;
+
+          const card = document.createElement("div");
+          card.className = `bg-white rounded-2xl border p-4 shadow-sm transition cursor-pointer hover:border-indigo-400 ${isSel ? "border-indigo-500 ring-2 ring-indigo-100" : "border-slate-200"}`;
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${sj.color}"></span>
+                <h3 class="text-sm font-bold text-slate-900 truncate">${sj.name}</h3>
+              </div>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 shrink-0">${sj.id}</span>
+            </div>
+            <div class="mt-2 flex items-center justify-between text-xs text-slate-500">
+              <span>${sj.sheets.length} sheet${sj.sheets.length === 1 ? "" : "s"} · ${sj.total.toLocaleString()} cards</span>
+              <span class="font-bold text-slate-800">${pct}%</span>
+            </div>
+            <div class="mt-2 w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+              <div class="h-1.5 rounded-full transition-all" style="width:${pct}%; background:${sj.color}"></div>
+            </div>
+            <div class="mt-3 flex items-center justify-between text-[11px]">
+              <span class="text-emerald-700 font-semibold">${m} mastered${r ? ` · ${r} revise` : ""}</span>
+              <button type="button" data-study-subj="${sj.id}" class="study-jump-btn text-indigo-600 hover:text-indigo-800 font-bold">Study →</button>
+            </div>
+          `;
+          card.addEventListener("click", (e) => {
+            if (e.target.closest(".study-jump-btn")) {
+              openStudyFor(sj.id, "ALL");
+            } else {
+              selectedDrillSubj = sj.id;
+              renderSubjectGrid();
+              renderSheetDrill();
+            }
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      function renderSheetDrill() {
+        const sj = manifest.subjects.find((s) => s.id === selectedDrillSubj) || manifest.subjects[0];
+        const { sheetMastered } = getSubjectCounts();
+        document.getElementById("drillSubtitle").textContent = `${sj.name} (${sj.sheets.length} sheets · ${sj.total.toLocaleString()} mnemonics)`;
+        const box = document.getElementById("sheetDrillList");
+        box.innerHTML = "";
+        sj.sheets.forEach((sh) => {
+          const m = sheetMastered[sh.code] || 0;
+          const pct = Math.min(100, Math.round((m / Math.max(1, sh.count)) * 100));
+          const row = document.createElement("button");
+          row.type = "button";
+          row.className = "w-full text-left p-2.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 transition";
+          row.innerHTML = `
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-slate-800 truncate">${sh.name}</span>
+              <span class="text-[11px] font-bold text-slate-500 shrink-0">${m}/${sh.count}</span>
+            </div>
+            <div class="mt-1.5 w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+              <div class="bg-indigo-600 h-1.5 rounded-full" style="width:${pct}%"></div>
+            </div>
+          `;
+          row.addEventListener("click", () => openStudyFor(sj.id, sh.code));
+          box.appendChild(row);
+        });
+      }
+
+      function renderSubjectChart() {
+        const canvas = document.getElementById("subjectChart");
+        if (!canvas || typeof Chart === "undefined") return;
+        const { mastered, revise } = getSubjectCounts();
+        const labels = manifest.subjects.map((s) => s.id);
+        const mData = manifest.subjects.map((s) => mastered[s.id] || 0);
+        const rData = manifest.subjects.map((s) => revise[s.id] || 0);
+        const remData = manifest.subjects.map((s, i) => {
+          const tgt = Math.max(1, Number(state.subjectTargets[s.id]) || s.total);
+          return Math.max(0, tgt - mData[i] - rData[i]);
+        });
+
+        if (subjectChartInstance) subjectChartInstance.destroy();
+        subjectChartInstance = new Chart(canvas, {
+          type: "bar",
+          data: {
+            labels,
+            datasets: [
+              { label: "Mastered", data: mData, backgroundColor: "#10B981", borderRadius: 4 },
+              { label: "Needs Revision", data: rData, backgroundColor: "#F43F5E", borderRadius: 4 },
+              { label: "Remaining Target", data: remData, backgroundColor: "#E2E8F0", borderRadius: 4 },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { stacked: true, grid: { display: false } },
+              y: { stacked: true, beginAtZero: true },
+            },
+            plugins: {
+              legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } },
+            },
+          },
+        });
+      }
+
+      function renderActivityChart() {
+        const canvas = document.getElementById("activityChart");
+        if (!canvas || typeof Chart === "undefined") return;
+        const labels = [];
+        const counts = [];
+        const d = new Date();
+        d.setDate(d.getDate() - 6);
+        for (let i = 0; i < 7; i++) {
+          const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+          labels.push(key.slice(5));
+          counts.push(state.dailyLog[key] || 0);
+          d.setDate(d.getDate() + 1);
+        }
+        if (activityChartInstance) activityChartInstance.destroy();
+        activityChartInstance = new Chart(canvas, {
+          type: "bar",
+          data: {
+            labels,
+            datasets: [
+              { label: "Completed", data: counts, backgroundColor: "#4F46E5", borderRadius: 6 },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, suggestedMax: Math.max(10, state.dailyTarget) } },
+            plugins: { legend: { display: false } },
+          },
+        });
+      }
+
+      function populateStudyDropdowns() {
+        const subSel = document.getElementById("filterSubject");
+        subSel.innerHTML = manifest.subjects
+          .map((s) => `<option value="${s.id}">${s.id} — ${s.name} (${s.total.toLocaleString()})</option>`)
+          .join("");
+        subSel.value = studySubject;
+        populateSheetDropdown();
+      }
+
+      function populateSheetDropdown() {
+        const sj = manifest.subjects.find((s) => s.id === studySubject) || manifest.subjects[0];
+        const shSel = document.getElementById("filterSheet");
+        shSel.innerHTML = `<option value="ALL">All ${sj.sheets.length} Sheets</option>` +
+          sj.sheets.map((sh) => `<option value="${sh.code}">${sh.name} (${sh.count})</option>`).join("");
+        shSel.value = studySheet;
+      }
+
+      async function refreshStudyData(resetIndex = true) {
+        const rows = await loadSubjectRows(studySubject);
+        const q = studySearch.trim().toLowerCase();
+        filteredCards = rows.filter((r) => {
+          if (studySheet !== "ALL" && r.sh !== studySheet) return false;
+          if (studyKaOnly && !r.k) return false;
+          const st = state.status[r.id] || "unseen";
+          if (studyStatus !== "all" && st !== studyStatus) return false;
+          if (q) {
+            const hay = `${r.b} ${r.t} ${r.f} ${r.m} ${r.d} ${r.e}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        if (resetIndex) {
+          currentCardIdx = 0;
+          currentListPage = 1;
+        } else {
+          if (currentCardIdx >= filteredCards.length) currentCardIdx = Math.max(0, filteredCards.length - 1);
+        }
+        isRevealed = false;
+        renderStudyView();
+      }
+
+      function renderStudyView() {
+        document.getElementById("studyCountLabel").textContent = `${filteredCards.length.toLocaleString()} card${filteredCards.length === 1 ? "" : "s"} matched`;
+        const cardBox = document.getElementById("studyCardContainer");
+        const listBox = document.getElementById("studyListContainer");
+        const emptyBox = document.getElementById("studyEmptyState");
+
+        if (filteredCards.length === 0) {
+          cardBox.classList.add("hidden");
+          listBox.classList.add("hidden");
+          emptyBox.classList.remove("hidden");
+          return;
+        }
+        emptyBox.classList.add("hidden");
+
+        if (studyMode === "card") {
+          cardBox.classList.remove("hidden");
+          listBox.classList.add("hidden");
+          const c = filteredCards[currentCardIdx];
+          const st = state.status[c.id] || "unseen";
+          document.getElementById("cardIdBadge").textContent = c.id;
+          document.getElementById("cardSubtopic").textContent = c.b;
+          document.getElementById("cardKaBadge").classList.toggle("hidden", !c.k);
+          document.getElementById("cardIndexBadge").textContent = `${currentCardIdx + 1} / ${filteredCards.length}`;
+
+          const stBadge = document.getElementById("cardStatusBadge");
+          if (st === "mastered") {
+            stBadge.textContent = "Mastered";
+            stBadge.className = "px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800";
+          } else if (st === "revise") {
+            stBadge.textContent = "Needs Revision";
+            stBadge.className = "px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800";
+          } else {
+            stBadge.textContent = "Unseen";
+            stBadge.className = "px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700";
+          }
+
+          document.getElementById("cardTimeline").textContent = c.t || "—";
+          document.getElementById("cardFact").textContent = c.f;
+          document.getElementById("cardMnemonic").textContent = c.m;
+          document.getElementById("cardDecode").textContent = c.d;
+          document.getElementById("cardLink").textContent = c.l;
+          document.getElementById("cardExtra").textContent = c.e;
+          document.getElementById("cardSource").textContent = c.s;
+
+          document.getElementById("cardRevealArea").classList.toggle("hidden", !isRevealed);
+          document.getElementById("btnReveal").classList.toggle("hidden", isRevealed);
+        } else {
+          cardBox.classList.add("hidden");
+          listBox.classList.remove("hidden");
+          const totalPages = Math.max(1, Math.ceil(filteredCards.length / PAGE_SIZE));
+          currentListPage = Math.min(totalPages, Math.max(1, currentListPage));
+          const start = (currentListPage - 1) * PAGE_SIZE;
+          const slice = filteredCards.slice(start, start + PAGE_SIZE);
+
+          const rowsEl = document.getElementById("studyListRows");
+          rowsEl.innerHTML = "";
+          slice.forEach((c) => {
+            const st = state.status[c.id] || "unseen";
+            const item = document.createElement("div");
+            item.className = "bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-2";
+            item.innerHTML = `
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div class="space-y-1 flex-1 min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-bold">${c.id}</span>
+                    <span class="text-xs font-bold text-indigo-900">${c.m}</span>
+                    <span class="text-[11px] text-slate-500">${c.t}</span>
+                  </div>
+                  <p class="text-sm text-slate-800">${c.f}</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" data-act="revise" class="px-2.5 py-1 rounded-lg text-xs font-semibold ${st === "revise" ? "bg-rose-600 text-white" : "bg-rose-50 text-rose-700 hover:bg-rose-100"}">Revise</button>
+                  <button type="button" data-act="mastered" class="px-2.5 py-1 rounded-lg text-xs font-semibold ${st === "mastered" ? "bg-emerald-600 text-white" : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"}">Mastered</button>
+                </div>
+              </div>
+              <details class="text-xs text-slate-600 pt-1">
+                <summary class="cursor-pointer font-semibold text-indigo-600 hover:text-indigo-800">Show Decode &amp; Extra Knowledge</summary>
+                <div class="mt-2 p-3 rounded-lg bg-slate-50 space-y-1.5">
+                  <p><strong>Decode:</strong> ${c.d}</p>
+                  <p><strong>Link:</strong> ${c.l}</p>
+                  <p><strong>Extra Knowledge:</strong> ${c.e}</p>
+                  <p class="text-slate-400"><strong>Source:</strong> ${c.s}</p>
+                </div>
+              </details>
+            `;
+            item.querySelector('[data-act="revise"]').addEventListener("click", () => setCardStatus(c.id, "revise", false));
+            item.querySelector('[data-act="mastered"]').addEventListener("click", () => setCardStatus(c.id, "mastered", false));
+            rowsEl.appendChild(item);
+          });
+          document.getElementById("listPageInfo").textContent = `Page ${currentListPage} of ${totalPages}`;
+        }
+      }
+
+      function setCardStatus(id, newStatus, advanceCard = true) {
+        const prev = state.status[id] || "unseen";
+        if (newStatus === "unseen") {
+          delete state.status[id];
+        } else {
+          state.status[id] = newStatus;
+          if (prev !== newStatus) {
+            const tk = todayStr();
+            state.dailyLog[tk] = (state.dailyLog[tk] || 0) + 1;
+          }
+        }
+        saveState();
+        updateHeaderAndKPIs();
+        if (advanceCard && studyMode === "card" && filteredCards.length > 0) {
+          if (studyStatus !== "all") {
+            refreshStudyData(false);
+          } else {
+            currentCardIdx = (currentCardIdx + 1) % filteredCards.length;
+            isRevealed = false;
+            renderStudyView();
+          }
+        } else {
+          renderStudyView();
+        }
+      }
+
+      function renderTargetsView() {
+        document.getElementById("inputExamDate").value = state.examDate;
+        document.getElementById("inputDailyTarget").value = state.dailyTarget;
+        const container = document.getElementById("subjectTargetInputs");
+        container.innerHTML = "";
+        manifest.subjects.forEach((sj) => {
+          const cur = Number(state.subjectTargets[sj.id]) || sj.total;
+          const wrap = document.createElement("div");
+          wrap.className = "flex items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 bg-slate-50/50";
+          wrap.innerHTML = `
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-slate-800 truncate">${sj.id} · ${sj.name}</p>
+              <p class="text-[11px] text-slate-500">Max: ${sj.total.toLocaleString()}</p>
+            </div>
+            <input type="number" min="1" max="${sj.total}" value="${cur}" data-subj-tgt="${sj.id}" class="w-24 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-right" />
+          `;
+          wrap.querySelector("input").addEventListener("change", (e) => {
+            const val = Math.max(1, Math.min(sj.total, Number(e.target.value) || sj.total));
+            e.target.value = val;
+            state.subjectTargets[sj.id] = val;
+            saveState();
+            renderSubjectGrid();
+            renderSubjectChart();
+            showToast(`${sj.id} target set to ${val.toLocaleString()}`);
+          });
+          container.appendChild(wrap);
+        });
+        renderActivityChart();
+      }
+
+      function switchTab(tab) {
+        activeTab = tab;
+        ["dashboard", "study", "targets"].forEach((t) => {
+          document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
+        });
+        document.querySelectorAll(".nav-btn").forEach((btn) => {
+          const active = btn.dataset.tab === tab;
+          btn.className = active
+            ? "nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-indigo-700 shadow-sm"
+            : "nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900";
+        });
+        if (tab === "dashboard") {
+          updateHeaderAndKPIs();
+          renderSubjectGrid();
+          renderSheetDrill();
+          renderSubjectChart();
+        } else if (tab === "study") {
+          refreshStudyData(false);
+        } else if (tab === "targets") {
+          renderTargetsView();
+        }
+      }
+
+      function openStudyFor(subjId, sheetCode) {
+        studySubject = subjId;
+        studySheet = sheetCode || "ALL";
+        document.getElementById("filterSubject").value = studySubject;
+        populateSheetDropdown();
+        switchTab("study");
+        refreshStudyData(true);
+      }
+
+      function bindEvents() {
+        document.querySelectorAll(".nav-btn").forEach((btn) => {
+          btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+        });
+
+        document.getElementById("btnDashStartStudy").addEventListener("click", () => openStudyFor(selectedDrillSubj, "ALL"));
+        document.getElementById("btnQuickRevise").addEventListener("click", () => {
+          studyStatus = "revise";
+          document.getElementById("filterStatus").value = "revise";
+          switchTab("study");
+          refreshStudyData(true);
+        });
+
+        document.getElementById("filterSubject").addEventListener("change", (e) => {
+          studySubject = e.target.value;
+          studySheet = "ALL";
+          populateSheetDropdown();
+          refreshStudyData(true);
+        });
+        document.getElementById("filterSheet").addEventListener("change", (e) => {
+          studySheet = e.target.value;
+          refreshStudyData(true);
+        });
+        document.getElementById("filterStatus").addEventListener("change", (e) => {
+          studyStatus = e.target.value;
+          refreshStudyData(true);
+        });
+        document.getElementById("filterSearch").addEventListener("input", (e) => {
+          studySearch = e.target.value;
+          refreshStudyData(true);
+        });
+        document.getElementById("filterKaOnly").addEventListener("change", (e) => {
+          studyKaOnly = e.target.checked;
+          refreshStudyData(true);
+        });
+        document.getElementById("btnResetFilters").addEventListener("click", () => {
+          studySheet = "ALL";
+          studyStatus = "all";
+          studySearch = "";
+          studyKaOnly = false;
+          document.getElementById("filterSheet").value = "ALL";
+          document.getElementById("filterStatus").value = "all";
+          document.getElementById("filterSearch").value = "";
+          document.getElementById("filterKaOnly").checked = false;
+          refreshStudyData(true);
+        });
+
+        document.getElementById("btnShuffle").addEventListener("click", () => {
+          for (let i = filteredCards.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [filteredCards[i], filteredCards[j]] = [filteredCards[j], filteredCards[i]];
+          }
+          currentCardIdx = 0;
+          isRevealed = false;
+          renderStudyView();
+          showToast("Cards shuffled");
+        });
+
+        document.getElementById("btnModeCard").addEventListener("click", () => {
+          studyMode = "card";
+          document.getElementById("btnModeCard").className = "px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-indigo-700 shadow-sm";
+          document.getElementById("btnModeList").className = "px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600";
+          renderStudyView();
+        });
+        document.getElementById("btnModeList").addEventListener("click", () => {
+          studyMode = "list";
+          document.getElementById("btnModeList").className = "px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-indigo-700 shadow-sm";
+          document.getElementById("btnModeCard").className = "px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600";
+          renderStudyView();
+        });
+
+        document.getElementById("btnReveal").addEventListener("click", () => {
+          isRevealed = true;
+          renderStudyView();
+        });
+        document.getElementById("btnPrevCard").addEventListener("click", () => {
+          if (!filteredCards.length) return;
+          currentCardIdx = (currentCardIdx - 1 + filteredCards.length) % filteredCards.length;
+          isRevealed = false;
+          renderStudyView();
+        });
+        document.getElementById("btnNextCard").addEventListener("click", () => {
+          if (!filteredCards.length) return;
+          currentCardIdx = (currentCardIdx + 1) % filteredCards.length;
+          isRevealed = false;
+          renderStudyView();
+        });
+        document.getElementById("btnMarkMastered").addEventListener("click", () => {
+          if (!filteredCards.length) return;
+          setCardStatus(filteredCards[currentCardIdx].id, "mastered", true);
+        });
+        document.getElementById("btnMarkRevise").addEventListener("click", () => {
+          if (!filteredCards.length) return;
+          setCardStatus(filteredCards[currentCardIdx].id, "revise", true);
+        });
+        document.getElementById("btnMarkUnseen").addEventListener("click", () => {
+          if (!filteredCards.length) return;
+          setCardStatus(filteredCards[currentCardIdx].id, "unseen", false);
+        });
+
+        document.getElementById("btnListPrev").addEventListener("click", () => {
+          if (currentListPage > 1) { currentListPage--; renderStudyView(); }
+        });
+        document.getElementById("btnListNext").addEventListener("click", () => {
+          const tp = Math.max(1, Math.ceil(filteredCards.length / PAGE_SIZE));
+          if (currentListPage < tp) { currentListPage++; renderStudyView(); }
+        });
+
+        document.querySelectorAll(".preset-btn").forEach((b) => {
+          b.addEventListener("click", () => {
+            document.getElementById("inputDailyTarget").value = b.dataset.preset;
+          });
+        });
+
+        document.getElementById("btnSaveGoals").addEventListener("click", () => {
+          const dt = document.getElementById("inputExamDate").value;
+          const tg = Math.max(5, Math.min(500, Number(document.getElementById("inputDailyTarget").value) || 50));
+          if (dt) state.examDate = dt;
+          state.dailyTarget = tg;
+          saveState();
+          updateHeaderAndKPIs();
+          renderActivityChart();
+          showToast("Exam date & daily target saved");
+        });
+
+        document.getElementById("btnResetSubjTargets").addEventListener("click", () => {
+          state.subjectTargets = {};
+          saveState();
+          renderTargetsView();
+          renderSubjectGrid();
+          renderSubjectChart();
+          showToast("Restored full subject targets");
+        });
+
+        document.getElementById("btnExportJson").addEventListener("click", () => {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `upsc_kas_progress_${todayStr()}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast("Backup JSON downloaded");
+        });
+
+        document.getElementById("inputImportJson").addEventListener("change", (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(String(reader.result || "{}"));
+              if (!parsed || typeof parsed !== "object") throw new Error("Invalid");
+              state = Object.assign(defaultState(), parsed);
+              saveState();
+              updateHeaderAndKPIs();
+              renderSubjectGrid();
+              renderSheetDrill();
+              renderSubjectChart();
+              renderTargetsView();
+              showToast("Progress imported successfully");
+            } catch (err) {
+              showToast("Invalid backup JSON file");
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = "";
+        });
+
+        document.getElementById("btnOpenResetModal").addEventListener("click", () => {
+          document.getElementById("resetModal").classList.remove("hidden");
+        });
+        document.getElementById("btnCancelReset").addEventListener("click", () => {
+          document.getElementById("resetModal").classList.add("hidden");
+        });
+        document.getElementById("btnConfirmReset").addEventListener("click", () => {
+          state = defaultState();
+          saveState();
+          document.getElementById("resetModal").classList.add("hidden");
+          updateHeaderAndKPIs();
+          renderSubjectGrid();
+          renderSheetDrill();
+          renderSubjectChart();
+          renderTargetsView();
+          showToast("All progress reset");
+        });
+
+        document.addEventListener("keydown", (e) => {
+          if (activeTab !== "study" || studyMode !== "card" || !filteredCards.length) return;
+          if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+          if (e.code === "Space") {
+            e.preventDefault();
+            isRevealed = true;
+            renderStudyView();
+          } else if (e.key === "1") {
+            setCardStatus(filteredCards[currentCardIdx].id, "revise", true);
+          } else if (e.key === "2") {
+            setCardStatus(filteredCards[currentCardIdx].id, "mastered", true);
+          } else if (e.key === "ArrowRight") {
+            currentCardIdx = (currentCardIdx + 1) % filteredCards.length;
+            isRevealed = false;
+            renderStudyView();
+          } else if (e.key === "ArrowLeft") {
+            currentCardIdx = (currentCardIdx - 1 + filteredCards.length) % filteredCards.length;
+            isRevealed = false;
+            renderStudyView();
+          }
+        });
+      }
+
+      async function init() {
+        loadState();
+        if (window.__INLINE_SEED__) {
+          manifest = window.__INLINE_SEED__.manifest;
+          document.getElementById("previewBanner").classList.remove("hidden");
+        } else {
+          try {
+            const resp = await fetch("./data/manifest.json");
+            manifest = await resp.json();
+          } catch (e) {
+            showToast("Failed to load data/manifest.json. Host via GitHub Pages or local HTTP server.");
+            return;
+          }
+        }
+        document.getElementById("headerSubtitle").textContent = `${manifest.totalMnemonics.toLocaleString()} Mnemonics · ${manifest.totalSheets} Sheets · Target-Driven Prep`;
+        populateStudyDropdowns();
+        bindEvents();
+        updateHeaderAndKPIs();
+        renderSubjectGrid();
+        renderSheetDrill();
+        renderSubjectChart();
+        if (window.lucide && window.lucide.createIcons) {
+          window.lucide.createIcons();
+        }
+      }
+
+      window.addEventListener("DOMContentLoaded", init);
+    })();
+  </script>
+</body>
+</html>
