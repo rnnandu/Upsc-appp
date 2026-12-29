@@ -1,0 +1,6 @@
+{
+  "appId": "com.upsckas.mnemonictracker",
+  "appName": "UPSC KAS Tracker",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
